@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_heading %}Security Operations Dashboard{% endblock %}
+{% block page_subheading %}Real-time SQLite metrics across document registration, fingerprinting, integrity, and leak investigations{% endblock %}
+
+{% block content %}
+<!-- Statistic Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">Registered Documents</div>
+                <div class="sl-stat-icon sl-badge-cyan"><i class="bi bi-file-earmark-lock"></i></div>
+            </div>
+            <div class="sl-stat-value">{{ stats.total_documents }}</div>
+            <div class="small text-secondary mt-1">Original PDFs hashed</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">Generated Copies</div>
+                <div class="sl-stat-icon sl-badge-blue"><i class="bi bi-files"></i></div>
+            </div>
+            <div class="sl-stat-value">{{ stats.total_copies }}</div>
+            <div class="small text-secondary mt-1">Fingerprinted PDFs</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">Registered Recipients</div>
+                <div class="sl-stat-icon sl-badge-muted"><i class="bi bi-people"></i></div>
+            </div>
+            <div class="sl-stat-value">{{ stats.total_recipients }}</div>
+            <div class="small text-secondary mt-1">Authorized recipients</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">Total Investigations</div>
+                <div class="sl-stat-icon sl-badge-cyan"><i class="bi bi-search"></i></div>
+            </div>
+            <div class="sl-stat-value">{{ stats.total_investigations }}</div>
+            <div class="small text-secondary mt-1">Leak cases analyzed</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">Fingerprint Matches</div>
+                <div class="sl-stat-icon sl-badge-success"><i class="bi bi-check2-circle"></i></div>
+            </div>
+            <div class="sl-stat-value text-success">{{ stats.successful_matches }}</div>
+            <div class="small text-secondary mt-1">Identified copy records</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">Integrity Failures</div>
+                <div class="sl-stat-icon sl-badge-danger"><i class="bi bi-shield-exclamation"></i></div>
+            </div>
+            <div class="sl-stat-value text-danger">{{ stats.integrity_failures }}</div>
+            <div class="small text-secondary mt-1">SHA-256 mismatches</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="sl-card h-100">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-bar-chart-line me-2 text-info"></i>Distributed Copies per Registered Document</h2>
+                <a href="{{ url_for('list_copies') }}" class="small text-info text-decoration-none">View all copies &rarr;</a>
+            </div>
+            <div class="sl-card-body">
+                {% if chart_doc_labels %}
+                    <div style="height: 260px;">
+                        <canvas id="docDistributionChart"></canvas>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-secondary">
+                        <i class="bi bi-bar-chart fs-2 d-block mb-2"></i>
+                        No registered documents yet. Upload a PDF to populate distribution analytics.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="sl-card h-100">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-pie-chart me-2 text-info"></i>Investigation Outcomes</h2>
+                <a href="{{ url_for('investigation_history') }}" class="small text-info text-decoration-none">History &rarr;</a>
+            </div>
+            <div class="sl-card-body">
+                {% if stats.total_investigations > 0 %}
+                    <div style="height: 260px;">
+                        <canvas id="investigationChart"></canvas>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-secondary">
+                        <i class="bi bi-search fs-2 d-block mb-2"></i>
+                        No investigations run yet.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity Tables -->
+<div class="row g-3">
+    <!-- Recent Uploads -->
+    <div class="col-lg-6">
+        <div class="sl-card h-100">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-file-earmark-arrow-up me-2 text-info"></i>Recently Uploaded Documents</h2>
+                <a href="{{ url_for('list_documents') }}" class="small text-info text-decoration-none">All documents</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>Doc ID</th>
+                            <th>Title</th>
+                            <th>Copies</th>
+                            <th>Uploaded</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in recent_documents %}
+                        <tr>
+                            <td class="font-mono text-info">{{ doc.doc_code }}</td>
+                            <td>
+                                <a href="{{ url_for('document_details', doc_id=doc.id) }}" class="text-light text-decoration-none fw-medium">
+                                    {{ doc.title }}
+                                </a>
+                            </td>
+                            <td><span class="sl-badge sl-badge-blue">{{ doc.copy_count }}</span></td>
+                            <td class="small text-secondary">{{ doc.uploaded_at }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-secondary py-4">No documents uploaded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Fingerprints -->
+    <div class="col-lg-6">
+        <div class="sl-card h-100">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-fingerprint me-2 text-info"></i>Recently Generated Fingerprints</h2>
+                <a href="{{ url_for('generate_fingerprints') }}" class="small text-info text-decoration-none">Generate new</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>Fingerprint</th>
+                            <th>Recipient</th>
+                            <th>Document</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cp in recent_copies %}
+                        <tr>
+                            <td class="font-mono text-warning fw-semibold">{{ cp.fingerprint_id }}</td>
+                            <td>{{ cp.recipient_name }}</td>
+                            <td class="small text-secondary">{{ cp.doc_code }}</td>
+                            <td class="small text-secondary">{{ cp.created_at }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-secondary py-4">No fingerprinted copies generated yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Investigations -->
+    <div class="col-lg-6">
+        <div class="sl-card h-100">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-binoculars me-2 text-info"></i>Recent Leak Investigations</h2>
+                <a href="{{ url_for('investigate') }}" class="small text-info text-decoration-none">New investigation</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>Case</th>
+                            <th>Uploaded File</th>
+                            <th>Outcome</th>
+                            <th>Matched Copy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in recent_investigations %}
+                        <tr>
+                            <td class="font-mono text-info">{{ inv.investigation_code }}</td>
+                            <td class="small">{{ inv.uploaded_filename }}</td>
+                            <td>
+                                {% if inv.result == 'MATCH FOUND' %}
+                                    <span class="sl-badge sl-badge-success">MATCH FOUND</span>
+                                {% elif inv.result == 'UNCERTAIN' %}
+                                    <span class="sl-badge sl-badge-warning">UNCERTAIN</span>
+                                {% else %}
+                                    <span class="sl-badge sl-badge-danger">NO RELIABLE MATCH</span>
+                                {% endif %}
+                            </td>
+                            <td class="small font-mono">{{ inv.copy_code or '—' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-secondary py-4">No leak investigations recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Integrity Checks -->
+    <div class="col-lg-6">
+        <div class="sl-card h-100">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-patch-check me-2 text-info"></i>Recent SHA-256 Integrity Checks</h2>
+                <a href="{{ url_for('integrity_verification') }}" class="small text-info text-decoration-none">Verify file</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>File Checked</th>
+                            <th>Target</th>
+                            <th>Result</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for chk in recent_integrity_checks %}
+                        <tr>
+                            <td class="small">{{ chk.filename }}</td>
+                            <td class="small font-mono text-secondary">{{ chk.copy_code or chk.doc_code or '—' }}</td>
+                            <td>
+                                {% if chk.result == 'MATCH' %}
+                                    <span class="sl-badge sl-badge-success">MATCH</span>
+                                {% else %}
+                                    <span class="sl-badge sl-badge-danger">MISMATCH</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-secondary">{{ chk.checked_at }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-secondary py-4">No integrity checks performed yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const docLabels = {{ chart_doc_labels | tojson }};
+    const docCounts = {{ chart_doc_counts | tojson }};
+    const invBreakdown = {{ chart_inv_breakdown | tojson }};
+
+    const docCanvas = document.getElementById("docDistributionChart");
+    if (docCanvas && docLabels.length > 0) {
+        new Chart(docCanvas, {
+            type: "bar",
+            data: {
+                labels: docLabels,
+                datasets: [{
+                    label: "Distributed Copies",
+                    data: docCounts,
+                    backgroundColor: "rgba(6, 182, 212, 0.55)",
+                    borderColor: "#38bdf8",
+                    borderWidth: 1.5,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } },
+                    y: { beginAtZero: true, ticks: { stepSize: 1, color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } }
+                }
+            }
+        });
+    }
+
+    const invCanvas = document.getElementById("investigationChart");
+    if (invCanvas && invBreakdown.some(v => v > 0)) {
+        new Chart(invCanvas, {
+            type: "doughnut",
+            data: {
+                labels: ["Match Found", "Uncertain", "No Reliable Match"],
+                datasets: [{
+                    data: invBreakdown,
+                    backgroundColor: [
+                        "rgba(16, 185, 129, 0.75)",
+                        "rgba(245, 158, 11, 0.75)",
+                        "rgba(239, 68, 68, 0.75)"
+                    ],
+                    borderColor: "#101a2f",
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { color: "#cbd5e1", padding: 14 }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

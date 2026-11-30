@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}My Assigned Copies{% endblock %}
+{% block page_heading %}Recipient Document Portal{% endblock %}
+{% block page_subheading %}Access and verify only the confidential document copies issued to {{ current_user.email }}{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">My Assigned Copies</div>
+                <div class="sl-stat-icon sl-badge-blue"><i class="bi bi-files"></i></div>
+            </div>
+            <div class="sl-stat-value">{{ copies|length }}</div>
+            <div class="small text-secondary mt-1">Issued exclusively to your account</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">My Integrity Checks</div>
+                <div class="sl-stat-icon sl-badge-cyan"><i class="bi bi-patch-check"></i></div>
+            </div>
+            <div class="sl-stat-value">{{ integrity_checks|length }}</div>
+            <div class="small text-secondary mt-1">Recent SHA-256 verifications</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sl-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="sl-stat-label">Access Scope</div>
+                <div class="sl-stat-icon sl-badge-success"><i class="bi bi-shield-lock"></i></div>
+            </div>
+            <div class="h5 fw-bold text-info mb-1">RECIPIENT</div>
+            <div class="small text-secondary">Restricted to personal assigned copies</div>
+        </div>
+    </div>
+</div>
+
+<div class="sl-card mb-4">
+    <div class="sl-card-body">
+        <form method="GET" action="{{ url_for('recipient_portal') }}" class="row g-2 align-items-center">
+            <div class="col-md-9">
+                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search your copies by Copy ID, Document Title, Doc ID, or Fingerprint...">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sl-primary flex-grow-1">Search</button>
+                <a href="{{ url_for('recipient_portal') }}" class="btn btn-sl-outline">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="sl-card mb-4">
+    <div class="sl-card-header">
+        <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-file-earmark-lock me-2 text-info"></i>Documents Assigned to You</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table sl-table">
+            <thead>
+                <tr>
+                    <th>Copy ID</th>
+                    <th>Document</th>
+                    <th>Your Fingerprint ID</th>
+                    <th>Copy SHA-256</th>
+                    <th>Issued Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cp in copies %}
+                <tr>
+                    <td class="font-mono text-info fw-semibold">{{ cp.copy_code }}</td>
+                    <td>
+                        <div class="fw-semibold text-white">{{ cp.document_title }}</div>
+                        <div class="small text-secondary font-mono">{{ cp.doc_code }} &bull; {{ cp.original_filename }}</div>
+                    </td>
+                    <td><span class="sl-badge sl-badge-warning font-mono">{{ cp.fingerprint_id }}</span></td>
+                    <td>
+                        <div class="sl-hash-pill">
+                            <span>{{ cp.copy_hash[:18] }}...</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-info" data-copy-text="{{ cp.copy_hash }}" title="Copy SHA-256">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="small text-secondary">{{ cp.created_at }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('recipient_integrity', copy_id=cp.id) }}" class="btn btn-sl-outline btn-sm" title="Verify copy integrity">
+                            <i class="bi bi-patch-check me-1"></i>Verify
+                        </a>
+                        <a href="{{ url_for('recipient_download_copy', copy_id=cp.id) }}" class="btn btn-sl-primary btn-sm">
+                            <i class="bi bi-download me-1"></i>Download PDF
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-secondary">
+                        No confidential document copies have been assigned to <strong>{{ current_user.email }}</strong> yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="sl-disclaimer">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <strong>Confidentiality Notice:</strong> Each PDF downloaded from this portal carries a unique digital fingerprint assigned to your copy. Do not redistribute these documents outside authorized channels.
+</div>
+{% endblock %}

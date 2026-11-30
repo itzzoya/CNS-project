@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: shadowlock-rbac
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SHADOWLOCK_SECRET_KEY
+        generateValue: true
+      - key: SHADOWLOCK_ADMIN_NAME
+        value: System Administrator
+      - key: SHADOWLOCK_ADMIN_EMAIL
+        value: admin@shadowlock.local
+      - key: SHADOWLOCK_ADMIN_PASSWORD
+        sync: false
+      # Uncomment below on a paid Render plan with a Persistent Disk so SQLite
+      # and uploaded/generated PDFs persist across restarts and redeploys:
+      # - key: SHADOWLOCK_DATA_DIR
+      #   value: /var/data
+    # disk:
+    #   name: shadowlock-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

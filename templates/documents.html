@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Registered Documents{% endblock %}
+{% block page_heading %}Registered Documents{% endblock %}
+{% block page_subheading %}Search and manage original confidential documents and their SHA-256 reference hashes{% endblock %}
+
+{% block content %}
+<div class="sl-card mb-4">
+    <div class="sl-card-body">
+        <form method="GET" action="{{ url_for('list_documents') }}" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-secondary text-secondary"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by Doc ID, title, filename, or SHA-256...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="filter" class="form-select">
+                    <option value="all" {% if copy_filter == 'all' %}selected{% endif %}>All Documents</option>
+                    <option value="distributed" {% if copy_filter == 'distributed' %}selected{% endif %}>With Generated Copies</option>
+                    <option value="pending" {% if copy_filter == 'pending' %}selected{% endif %}>No Copies Yet</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sl-primary flex-grow-1">Filter</button>
+                <a href="{{ url_for('list_documents') }}" class="btn btn-sl-outline">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="sl-card">
+    <div class="sl-card-header">
+        <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-folder2-open me-2 text-info"></i>Document Registry ({{ documents|length }})</h2>
+        <a href="{{ url_for('upload_document') }}" class="btn btn-sl-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Upload Document
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table sl-table">
+            <thead>
+                <tr>
+                    <th>Document ID</th>
+                    <th>Title</th>
+                    <th>Original Filename</th>
+                    <th>Upload Date</th>
+                    <th>Original SHA-256 Hash</th>
+                    <th>Copies</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for doc in documents %}
+                <tr>
+                    <td class="font-mono text-info fw-semibold">{{ doc.doc_code }}</td>
+                    <td>
+                        <a href="{{ url_for('document_details', doc_id=doc.id) }}" class="text-white fw-semibold text-decoration-none">
+                            {{ doc.title }}
+                        </a>
+                    </td>
+                    <td class="small font-mono text-secondary">{{ doc.original_filename }}</td>
+                    <td class="small text-secondary">{{ doc.uploaded_at }}</td>
+                    <td>
+                        <div class="sl-hash-pill">
+                            <span>{{ doc.original_hash[:18] }}...</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-info" data-copy-text="{{ doc.original_hash }}" title="Copy full SHA-256">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="sl-badge sl-badge-blue">{{ doc.copy_count }}</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('document_details', doc_id=doc.id) }}" class="btn btn-sl-outline btn-sm" title="View details">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a href="{{ url_for('list_copies', document_id=doc.id) }}" class="btn btn-sl-outline btn-sm" title="View generated copies">
+                            <i class="bi bi-files"></i>
+                        </a>
+                        <a href="{{ url_for('download_original_document', doc_id=doc.id) }}" class="btn btn-sl-primary btn-sm" title="Download original PDF">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-secondary">
+                        No registered documents match your search criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

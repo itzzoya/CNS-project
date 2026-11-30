@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Generate Fingerprints{% endblock %}
+{% block page_heading %}Generate Digital Fingerprints{% endblock %}
+{% block page_subheading %}Create unique CSPRNG fingerprint IDs and personalized watermarked PDF copies for authorized recipients{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-fingerprint me-2 text-info"></i>Configure Document Distribution Batch</h2>
+                <span class="sl-badge sl-badge-cyan">CSPRNG (`secrets`)</span>
+            </div>
+            <div class="sl-card-body">
+                {% if not documents %}
+                    <div class="text-center py-4">
+                        <p class="text-secondary mb-3">No registered documents found. Upload a PDF document before generating fingerprints.</p>
+                        <a href="{{ url_for('upload_document') }}" class="btn btn-sl-primary">
+                            <i class="bi bi-cloud-arrow-up me-1"></i>Upload First Document
+                        </a>
+                    </div>
+                {% else %}
+                <form method="POST" action="{{ url_for('generate_fingerprints') }}" data-loading-form data-loading-message="Generating unique fingerprints and embedding watermarks into recipient PDFs...">
+                    <div class="mb-4">
+                        <label for="documentSelect" class="form-label">Select Registered Document <span class="text-danger">*</span></label>
+                        <select id="documentSelect" name="document_id" class="form-select" required>
+                            <option value="">-- Choose a registered PDF document --</option>
+                            {% for doc in documents %}
+                            <option value="{{ doc.id }}" {% if selected_doc_id == doc.id %}selected{% endif %}>
+                                {{ doc.doc_code }} &mdash; {{ doc.title }} ({{ doc.original_filename }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <label class="form-label mb-0">Authorized Recipients <span class="text-danger">*</span></label>
+                        <button type="button" id="addRecipientRowBtn" class="btn btn-sl-outline btn-sm">
+                            <i class="bi bi-person-plus me-1"></i>Add Recipient
+                        </button>
+                    </div>
+
+                    <div id="recipientRowsContainer" class="mb-3">
+                        <div class="row g-2 align-items-center mb-2 recipient-row">
+                            <div class="col-md-5">
+                                <input type="text" name="recipient_name[]" class="form-control" placeholder="Recipient Full Name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <input type="email" name="recipient_email[]" class="form-control" placeholder="recipient@organization.com" required>
+                            </div>
+                            <div class="col-md-1 text-end">
+                                <button type="button" class="btn btn-outline-danger btn-sm w-100 remove-recipient-btn" title="Remove row" disabled>
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sl-info-banner mb-4">
+                        <i class="bi bi-shield-check me-2"></i>
+                        Each recipient receives a dynamically generated, database-verified unique fingerprint ID (e.g., <code class="text-info">FP-XXXX-XXXX</code>) embedded as a footer watermark on every page and in PDF metadata. Fingerprints are independent of SHA-256 hashes.
+                    </div>
+
+                    <button type="submit" class="btn btn-sl-primary px-4">
+                        <i class="bi bi-cpu me-2"></i>Generate Fingerprinted PDF Copies
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="sl-card mb-3">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-layers me-2 text-info"></i>How Embedding Works</h2>
+            </div>
+            <div class="sl-card-body small text-secondary d-grid gap-2">
+                <div>1. Generates a unique random fingerprint via Python <code class="text-info">secrets</code> and verifies uniqueness in SQLite.</div>
+                <div>2. Loads the unmodified original PDF with <strong class="text-light">PyMuPDF</strong>.</div>
+                <div>3. Adds a subtle footer watermark on every page:<br>
+                    <code class="text-warning">CONFIDENTIAL | Document ID: DOC-001 | Fingerprint: FP-XXXX-XXXX</code>
+                </div>
+                <div>4. Stores the same fingerprint in PDF metadata (<code class="text-info">keywords</code> &amp; <code class="text-info">subject</code>).</div>
+                <div>5. Computes the personalized PDF's SHA-256 hash and registers everything in SQLite.</div>
+            </div>
+        </div>
+
+        <div class="sl-disclaimer">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>Limitation Notice:</strong> Visible page watermarks and PDF metadata are practical forensic markers, not unbreakable DRM. Both can potentially be removed or altered using PDF editors or re-printing.
+        </div>
+    </div>
+</div>
+
+{% if generated_batch %}
+<div class="sl-card mt-4 border-success">
+    <div class="sl-card-header bg-success bg-opacity-10">
+        <h2 class="h6 mb-0 fw-semibold text-success">
+            <i class="bi bi-check-circle-fill me-2"></i>Generated {{ generated_batch|length }} Personalized Copy Records ({{ selected_document.doc_code }})
+        </h2>
+        <a href="{{ url_for('list_copies', document_id=selected_document.id) }}" class="btn btn-sl-outline btn-sm">View in Distributed Copies</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table sl-table">
+            <thead>
+                <tr>
+                    <th>Copy ID</th>
+                    <th>Recipient</th>
+                    <th>Email</th>
+                    <th>Fingerprint ID</th>
+                    <th>Copy SHA-256</th>
+                    <th>Download</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in generated_batch %}
+                <tr>
+                    <td class="font-mono text-info">{{ item.copy_code }}</td>
+                    <td class="fw-medium">{{ item.recipient_name }}</td>
+                    <td class="small text-secondary">{{ item.recipient_email }}</td>
+                    <td>
+                        <span class="sl-badge sl-badge-warning font-mono">{{ item.fingerprint_id }}</span>
+                    </td>
+                    <td>
+                        <div class="sl-hash-pill">
+                            <span>{{ item.copy_hash[:18] }}...</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-info" data-copy-text="{{ item.copy_hash }}" title="Copy full SHA-256">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('download_copy', copy_id=item.id) }}" class="btn btn-sl-primary btn-sm">
+                            <i class="bi bi-download me-1"></i>PDF
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

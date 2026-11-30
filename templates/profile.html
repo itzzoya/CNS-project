@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Account & Password{% endblock %}
+{% block page_heading %}Account &amp; Password Settings{% endblock %}
+{% block page_subheading %}Manage your ShadowLock profile and update your login password{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-person-badge me-2 text-info"></i>Account Identity</h2>
+                <span class="sl-badge {% if current_user.role == 'admin' %}sl-badge-cyan{% else %}sl-badge-blue{% endif %}">
+                    {{ current_user.role | upper }}
+                </span>
+            </div>
+            <div class="sl-card-body small d-grid gap-2">
+                <div><span class="text-secondary">Full Name:</span> <strong class="text-white">{{ current_user.name }}</strong></div>
+                <div><span class="text-secondary">Email:</span> <span class="font-mono text-info">{{ current_user.email }}</span></div>
+                <div><span class="text-secondary">Role:</span> <span class="text-light">{{ current_user.role | capitalize }}</span></div>
+                <div><span class="text-secondary">Member Since:</span> <span class="text-secondary">{{ current_user.created_at }}</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-key me-2 text-info"></i>Change Password</h2>
+            </div>
+            <div class="sl-card-body">
+                <form method="POST" action="{{ url_for('profile') }}">
+                    <div class="mb-3">
+                        <label for="curPw" class="form-label">Current Password</label>
+                        <input type="password" id="curPw" name="current_password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newPw" class="form-label">New Password (min 6 characters)</label>
+                        <input type="password" id="newPw" name="new_password" class="form-control" minlength="6" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="confPw" class="form-label">Confirm New Password</label>
+                        <input type="password" id="confPw" name="confirm_password" class="form-control" minlength="6" required>
+                    </div>
+                    <button type="submit" class="btn btn-sl-primary">
+                        <i class="bi bi-check2-circle me-2"></i>Update Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

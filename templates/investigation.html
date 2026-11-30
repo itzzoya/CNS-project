@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Investigate Leak{% endblock %}
+{% block page_heading %}Data Leak Investigation{% endblock %}
+{% block page_subheading %}Extract digital fingerprints from recovered PDF documents and trace matching registered distribution copies{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="sl-card mb-3">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-search me-2 text-info"></i>Analyze Suspected Leaked PDF</h2>
+                <a href="{{ url_for('investigation_history') }}" class="btn btn-sl-outline btn-sm">
+                    <i class="bi bi-clock-history me-1"></i>Full History
+                </a>
+            </div>
+            <div class="sl-card-body">
+                <form method="POST" action="{{ url_for('investigate') }}" enctype="multipart/form-data" data-loading-form data-loading-message="Extracting PDF metadata & page watermarks and querying ShadowLock registry...">
+                    <div class="mb-4">
+                        <label class="form-label">Upload Suspected Leaked Document (PDF) <span class="text-danger">*</span></label>
+                        <div class="sl-dropzone">
+                            <input type="file" name="suspected_file" accept=".pdf,application/pdf" required>
+                            <i class="bi bi-file-earmark-medical fs-1 text-info d-block mb-2"></i>
+                            <div class="fw-semibold text-light">Drop the recovered PDF file here, or click to select</div>
+                            <div class="sl-dropzone-filename small text-secondary mt-1">Max {{ max_upload_mb }} MB &bull; Inspects both metadata &amp; page text</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sl-primary px-4">
+                        <i class="bi bi-binoculars me-2"></i>Run Leak Investigation
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="sl-disclaimer mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>Forensic Attribution Notice:</strong> A fingerprint match identifies the <strong>registered document copy</strong>, not conclusively the person responsible for the leak. Another individual may have accessed, photographed, or forwarded that recipient's copy.
+        </div>
+
+        <div class="sl-info-banner">
+            <i class="bi bi-info-circle-fill me-2"></i>
+            <strong>Extraction Limitation:</strong> ShadowLock uses PDF metadata and visible footer watermarks. Both can be stripped or modified with PDF editing tools or rasterization. If metadata is stripped, ShadowLock falls back to page text watermark extraction.
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        {% if investigation_result %}
+            {% if investigation_result.result == 'MATCH FOUND' %}
+                <div class="sl-card border-success mb-4">
+                    <div class="sl-card-header bg-success bg-opacity-10">
+                        <div>
+                            <span class="sl-badge sl-badge-success me-2"><i class="bi bi-check-circle-fill"></i>MATCH FOUND</span>
+                            <span class="font-mono text-info fw-semibold">{{ investigation_result.investigation_code }}</span>
+                        </div>
+                        <span class="small text-secondary">{{ investigation_result.created_at }}</span>
+                    </div>
+                    <div class="sl-card-body">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <div class="small text-secondary">Recovered Filename</div>
+                                <div class="font-mono small text-white">{{ investigation_result.uploaded_filename }}</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="small text-secondary">Extracted Fingerprint</div>
+                                <div><span class="sl-badge sl-badge-warning font-mono">{{ investigation_result.extracted_fingerprint }}</span></div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="small text-secondary">Original Document Name</div>
+                                <div class="fw-semibold text-white">{{ investigation_result.matched_copy.document_title }}</div>
+                                <div class="small text-secondary font-mono">{{ investigation_result.matched_copy.doc_code }} ({{ investigation_result.matched_copy.original_filename }})</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="small text-secondary">Registered Copy ID</div>
+                                <div class="font-mono text-info fw-semibold">{{ investigation_result.matched_copy.copy_code }}</div>
+                                <div class="small text-secondary">Generated: {{ investigation_result.matched_copy.copy_created_at }}</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="small text-secondary">Assigned Recipient Name</div>
+                                <div class="fw-bold text-info">{{ investigation_result.matched_copy.recipient_name }}</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="small text-secondary">Assigned Recipient Email</div>
+                                <div class="text-white">{{ investigation_result.matched_copy.recipient_email }}</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="small text-secondary">Registered Copy Filename</div>
+                                <div class="font-mono small text-secondary">{{ investigation_result.matched_copy.copy_filename }}</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="small text-secondary">Registered Copy SHA-256</div>
+                                <div class="sl-hash-pill w-100">{{ investigation_result.matched_copy.copy_hash }}</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="alert alert-success bg-success bg-opacity-10 border-success text-light small mb-0">
+                                    <strong>Analysis:</strong> {{ investigation_result.investigation_details }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% elif investigation_result.result == 'UNCERTAIN' %}
+                <div class="sl-card border-warning mb-4">
+                    <div class="sl-card-header bg-warning bg-opacity-10">
+                        <div>
+                            <span class="sl-badge sl-badge-warning me-2"><i class="bi bi-exclamation-triangle-fill"></i>UNCERTAIN</span>
+                            <span class="font-mono text-info fw-semibold">{{ investigation_result.investigation_code }}</span>
+                        </div>
+                        <span class="small text-secondary">{{ investigation_result.created_at }}</span>
+                    </div>
+                    <div class="sl-card-body">
+                        <div class="mb-2"><span class="small text-secondary">Recovered Filename:</span> <span class="font-mono text-white">{{ investigation_result.uploaded_filename }}</span></div>
+                        <div class="alert alert-warning bg-warning bg-opacity-10 border-warning text-light small mb-0">
+                            <strong>Why a reliable match could not be established:</strong><br>
+                            {{ investigation_result.investigation_details }}
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="sl-card border-danger mb-4">
+                    <div class="sl-card-header bg-danger bg-opacity-10">
+                        <div>
+                            <span class="sl-badge sl-badge-danger me-2"><i class="bi bi-x-circle-fill"></i>NO RELIABLE MATCH</span>
+                            <span class="font-mono text-info fw-semibold">{{ investigation_result.investigation_code }}</span>
+                        </div>
+                        <span class="small text-secondary">{{ investigation_result.created_at }}</span>
+                    </div>
+                    <div class="sl-card-body">
+                        <div class="mb-2"><span class="small text-secondary">Recovered Filename:</span> <span class="font-mono text-white">{{ investigation_result.uploaded_filename }}</span></div>
+                        {% if investigation_result.extracted_fingerprint %}
+                        <div class="mb-2"><span class="small text-secondary">Extracted Fingerprint:</span> <span class="sl-badge sl-badge-muted font-mono">{{ investigation_result.extracted_fingerprint }}</span></div>
+                        {% endif %}
+                        <div class="alert alert-danger bg-danger bg-opacity-10 border-danger text-light small mb-0">
+                            <strong>Analysis:</strong> {{ investigation_result.investigation_details }}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="sl-card mb-4">
+                <div class="sl-card-body text-center py-5">
+                    <i class="bi bi-shield-shaded fs-1 text-info d-block mb-3"></i>
+                    <h3 class="h6 text-white">Ready for Forensic Analysis</h3>
+                    <p class="small text-secondary mb-0">Upload a recovered PDF on the left to inspect its metadata and page watermarks against registered ShadowLock copies.</p>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Recent Investigations Preview -->
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-clock-history me-2 text-info"></i>Recent Investigations</h2>
+                <a href="{{ url_for('investigation_history') }}" class="small text-info text-decoration-none">View all &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Filename</th>
+                            <th>Outcome</th>
+                            <th>Matched Recipient</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in recent_history %}
+                        <tr>
+                            <td class="font-mono text-info">{{ inv.investigation_code }}</td>
+                            <td class="small">{{ inv.uploaded_filename }}</td>
+                            <td>
+                                {% if inv.result == 'MATCH FOUND' %}
+                                    <span class="sl-badge sl-badge-success">MATCH FOUND</span>
+                                {% elif inv.result == 'UNCERTAIN' %}
+                                    <span class="sl-badge sl-badge-warning">UNCERTAIN</span>
+                                {% else %}
+                                    <span class="sl-badge sl-badge-danger">NO RELIABLE MATCH</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">{{ inv.recipient_name or '—' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center py-4 text-secondary">No investigations recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Verify My Copy{% endblock %}
+{% block page_heading %}Recipient Copy Integrity Verification{% endblock %}
+{% block page_subheading %}Verify whether a PDF in your possession matches the SHA-256 hash of your assigned copy{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-patch-check me-2 text-info"></i>Verify Assigned Copy</h2>
+                <span class="sl-badge sl-badge-cyan">SHA-256</span>
+            </div>
+            <div class="sl-card-body">
+                {% if not copies %}
+                    <p class="text-secondary mb-0">You have no assigned document copies to verify yet.</p>
+                {% else %}
+                <form method="POST" action="{{ url_for('recipient_integrity') }}" enctype="multipart/form-data" data-loading-form data-loading-message="Calculating SHA-256 hash...">
+                    <div class="mb-3">
+                        <label for="recipientCopySelect" class="form-label">Select Your Assigned Copy</label>
+                        <select id="recipientCopySelect" name="copy_id" class="form-select" required>
+                            <option value="">-- Choose one of your copies --</option>
+                            {% for cp in copies %}
+                            <option value="{{ cp.id }}" {% if preselect_copy_id == cp.id %}selected{% endif %}>
+                                {{ cp.copy_code }} ({{ cp.fingerprint_id }}) &mdash; {{ cp.document_title }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Upload PDF File to Verify</label>
+                        <div class="sl-dropzone">
+                            <input type="file" name="verify_file" accept=".pdf,application/pdf" required>
+                            <i class="bi bi-file-earmark-check fs-1 text-info d-block mb-2"></i>
+                            <div class="fw-semibold text-light">Drop your PDF copy here or click to browse</div>
+                            <div class="sl-dropzone-filename small text-secondary mt-1">Only unlocked PDFs up to {{ max_upload_mb }} MB</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sl-primary px-4">
+                        <i class="bi bi-shield-check me-2"></i>Verify Copy Integrity
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        {% if verification_result %}
+        <div class="sl-card mb-3 {% if verification_result.result == 'MATCH' %}border-success{% else %}border-danger{% endif %}">
+            <div class="sl-card-header {% if verification_result.result == 'MATCH' %}bg-success bg-opacity-10{% else %}bg-danger bg-opacity-10{% endif %}">
+                <span class="sl-badge {% if verification_result.result == 'MATCH' %}sl-badge-success{% else %}sl-badge-danger{% endif %}">
+                    {{ verification_result.result }}
+                </span>
+                <span class="small text-secondary">{{ verification_result.checked_at }}</span>
+            </div>
+            <div class="sl-card-body">
+                <div class="mb-2"><span class="small text-secondary">Target:</span> <span class="text-white fw-semibold">{{ verification_result.target_label }}</span></div>
+                <div class="mb-2"><span class="small text-secondary">Uploaded File:</span> <span class="font-mono text-white">{{ verification_result.filename }}</span></div>
+                <div class="mb-2">
+                    <div class="small text-secondary">Reference SHA-256:</div>
+                    <div class="sl-hash-pill w-100">{{ verification_result.reference_hash }}</div>
+                </div>
+                <div>
+                    <div class="small text-secondary">Calculated SHA-256:</div>
+                    <div class="sl-hash-pill w-100">{{ verification_result.calculated_hash }}</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-clock-history me-2 text-info"></i>Your Recent Verification History</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>Copy</th>
+                            <th>Filename</th>
+                            <th>Result</th>
+                            <th>Checked At</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for chk in history %}
+                        <tr>
+                            <td class="font-mono text-info">{{ chk.copy_code }}</td>
+                            <td class="small">{{ chk.filename }}</td>
+                            <td>
+                                <span class="sl-badge {% if chk.result == 'MATCH' %}sl-badge-success{% else %}sl-badge-danger{% endif %}">{{ chk.result }}</span>
+                            </td>
+                            <td class="small text-secondary">{{ chk.checked_at }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center py-4 text-secondary">No verification checks run yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

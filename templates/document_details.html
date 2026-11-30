@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Document Details - {{ document.doc_code }}{% endblock %}
+{% block page_heading %}Document Record: {{ document.doc_code }}{% endblock %}
+{% block page_subheading %}Original reference metadata, SHA-256 digest, and associated recipient copies{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('list_documents') }}" class="btn btn-sl-outline btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Registered Documents
+    </a>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="sl-card h-100">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-file-earmark-text me-2 text-info"></i>{{ document.title }}</h2>
+                <span class="sl-badge sl-badge-cyan font-mono">{{ document.doc_code }}</span>
+            </div>
+            <div class="sl-card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="small text-secondary">Original Filename</div>
+                        <div class="font-mono text-light">{{ document.original_filename }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="small text-secondary">File Size</div>
+                        <div>{{ document.file_size | format_bytes }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="small text-secondary">Upload Date</div>
+                        <div class="small">{{ document.uploaded_at }}</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="small text-secondary">Description</div>
+                        <div class="text-light">{{ document.description or 'No description provided.' }}</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="small text-secondary mb-1">Original Reference SHA-256 Hash</div>
+                        <div class="sl-hash-pill w-100 justify-content-between">
+                            <span>{{ document.original_hash }}</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-info" data-copy-text="{{ document.original_hash }}">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="sl-card h-100">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-lightning-charge me-2 text-info"></i>Document Actions</h2>
+            </div>
+            <div class="sl-card-body d-grid gap-2">
+                <a href="{{ url_for('generate_fingerprints', document_id=document.id) }}" class="btn btn-sl-primary">
+                    <i class="bi bi-fingerprint me-2"></i>Generate New Fingerprints
+                </a>
+                <a href="{{ url_for('download_original_document', doc_id=document.id) }}" class="btn btn-sl-outline">
+                    <i class="bi bi-download me-2"></i>Download Original PDF
+                </a>
+                <a href="{{ url_for('integrity_verification', document_id=document.id) }}" class="btn btn-sl-outline">
+                    <i class="bi bi-patch-check me-2"></i>Verify Original Integrity
+                </a>
+                <a href="{{ url_for('list_copies', document_id=document.id) }}" class="btn btn-sl-outline">
+                    <i class="bi bi-files me-2"></i>Filter in Distributed Copies
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Generated Copies for this document -->
+<div class="sl-card mb-4">
+    <div class="sl-card-header">
+        <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-files me-2 text-info"></i>Generated Recipient Copies ({{ copies|length }})</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table sl-table">
+            <thead>
+                <tr>
+                    <th>Copy ID</th>
+                    <th>Recipient</th>
+                    <th>Email</th>
+                    <th>Fingerprint ID</th>
+                    <th>Copy SHA-256</th>
+                    <th>Created</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cp in copies %}
+                <tr>
+                    <td class="font-mono text-info">{{ cp.copy_code }}</td>
+                    <td class="fw-medium">{{ cp.recipient_name }}</td>
+                    <td class="small text-secondary">{{ cp.recipient_email }}</td>
+                    <td><span class="sl-badge sl-badge-warning font-mono">{{ cp.fingerprint_id }}</span></td>
+                    <td>
+                        <div class="sl-hash-pill">{{ cp.copy_hash[:16] }}...</div>
+                    </td>
+                    <td class="small text-secondary">{{ cp.created_at }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('integrity_verification', copy_id=cp.id) }}" class="btn btn-sl-outline btn-sm" title="Verify copy integrity">
+                            <i class="bi bi-patch-check"></i>
+                        </a>
+                        <a href="{{ url_for('download_copy', copy_id=cp.id) }}" class="btn btn-sl-primary btn-sm" title="Download copy">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-secondary">No personalized copies generated for this document yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Integrity checks for this document -->
+<div class="sl-card">
+    <div class="sl-card-header">
+        <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-shield-check me-2 text-info"></i>Recent Integrity Checks</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table sl-table">
+            <thead>
+                <tr>
+                    <th>Filename</th>
+                    <th>Calculated SHA-256</th>
+                    <th>Result</th>
+                    <th>Checked At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for chk in integrity_logs %}
+                <tr>
+                    <td>{{ chk.filename }}</td>
+                    <td class="font-mono small text-secondary">{{ chk.calculated_hash[:24] }}...</td>
+                    <td>
+                        <span class="sl-badge {% if chk.result == 'MATCH' %}sl-badge-success{% else %}sl-badge-danger{% endif %}">{{ chk.result }}</span>
+                    </td>
+                    <td class="small text-secondary">{{ chk.checked_at }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center py-4 text-secondary">No integrity checks recorded for this document yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

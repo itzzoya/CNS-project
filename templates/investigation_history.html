@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Investigation History{% endblock %}
+{% block page_heading %}Leak Investigation History{% endblock %}
+{% block page_subheading %}Complete forensic log of suspected leaked documents analyzed by ShadowLock{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="{{ url_for('investigate') }}" class="btn btn-sl-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>New Leak Investigation
+    </a>
+</div>
+
+<div class="sl-card mb-4">
+    <div class="sl-card-body">
+        <form method="GET" action="{{ url_for('investigation_history') }}" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search Investigation ID, filename, fingerprint, recipient, document...">
+            </div>
+            <div class="col-md-3">
+                <select name="result" class="form-select">
+                    <option value="all" {% if result_filter == 'all' %}selected{% endif %}>All Outcomes</option>
+                    <option value="MATCH FOUND" {% if result_filter == 'MATCH FOUND' %}selected{% endif %}>MATCH FOUND</option>
+                    <option value="UNCERTAIN" {% if result_filter == 'UNCERTAIN' %}selected{% endif %}>UNCERTAIN</option>
+                    <option value="NO RELIABLE MATCH" {% if result_filter == 'NO RELIABLE MATCH' %}selected{% endif %}>NO RELIABLE MATCH</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sl-primary flex-grow-1">Filter</button>
+                <a href="{{ url_for('investigation_history') }}" class="btn btn-sl-outline">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="sl-card">
+    <div class="sl-card-header">
+        <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-journal-check me-2 text-info"></i>Recorded Investigations ({{ investigations|length }})</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table sl-table">
+            <thead>
+                <tr>
+                    <th>Investigation ID</th>
+                    <th>Recovered File</th>
+                    <th>Extracted Fingerprint</th>
+                    <th>Outcome</th>
+                    <th>Matched Copy / Recipient</th>
+                    <th>Analysis Summary</th>
+                    <th>Date &amp; Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in investigations %}
+                <tr>
+                    <td class="font-mono text-info fw-semibold">{{ inv.investigation_code }}</td>
+                    <td class="small font-mono">{{ inv.uploaded_filename }}</td>
+                    <td class="font-mono small">{{ inv.extracted_fingerprint or '—' }}</td>
+                    <td>
+                        {% if inv.result == 'MATCH FOUND' %}
+                            <span class="sl-badge sl-badge-success">MATCH FOUND</span>
+                        {% elif inv.result == 'UNCERTAIN' %}
+                            <span class="sl-badge sl-badge-warning">UNCERTAIN</span>
+                        {% else %}
+                            <span class="sl-badge sl-badge-danger">NO RELIABLE MATCH</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if inv.copy_code %}
+                            <div class="fw-semibold text-white">{{ inv.recipient_name }}</div>
+                            <div class="text-secondary">{{ inv.copy_code }} &bull; {{ inv.doc_code }}</div>
+                        {% else %}
+                            <span class="text-secondary">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-secondary" style="max-width: 340px;">{{ inv.investigation_details }}</td>
+                    <td class="small text-secondary text-nowrap">{{ inv.created_at }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center py-5 text-secondary">No investigation history records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

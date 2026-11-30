@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Users & Roles{% endblock %}
+{% block page_heading %}User &amp; Role Management{% endblock %}
+{% block page_subheading %}Create and manage Administrator and Recipient portal accounts{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="sl-card mb-4">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-person-plus me-2 text-info"></i>Create User Account</h2>
+            </div>
+            <div class="sl-card-body">
+                <form method="POST" action="{{ url_for('manage_users') }}">
+                    <div class="mb-3">
+                        <label for="userName" class="form-label">Full Name</label>
+                        <input type="text" id="userName" name="name" class="form-control" placeholder="e.g., Alice Morgan" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="userEmail" class="form-label">Email Address</label>
+                        <input type="email" id="userEmail" name="email" class="form-control" placeholder="alice@organization.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="userRole" class="form-label">Assigned Role</label>
+                        <select id="userRole" name="role" class="form-select" required>
+                            <option value="recipient" selected>Recipient (View &amp; verify own copies only)</option>
+                            <option value="admin">Administrator (Full system access)</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="userPassword" class="form-label">Initial Password</label>
+                        <input type="password" id="userPassword" name="password" class="form-control" minlength="6" placeholder="Minimum 6 characters" required>
+                    </div>
+                    <button type="submit" class="btn btn-sl-primary w-100">
+                        <i class="bi bi-shield-plus me-2"></i>Create User Account
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {% if unlinked_recipients %}
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-person-exclamation me-2 text-warning"></i>Recipients Without Portal Login</h2>
+            </div>
+            <div class="sl-card-body small">
+                <p class="text-secondary">These recipients already have distributed copies but do not yet have a portal login:</p>
+                <div class="d-grid gap-2">
+                    {% for rec in unlinked_recipients %}
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded border border-secondary border-opacity-25">
+                        <div>
+                            <div class="fw-semibold text-white">{{ rec.name }}</div>
+                            <div class="text-secondary">{{ rec.email }} ({{ rec.copy_count }} copies)</div>
+                        </div>
+                        <button type="button" class="btn btn-sl-outline btn-sm prefill-user-btn"
+                                data-name="{{ rec.name }}" data-email="{{ rec.email }}">
+                            Prefill
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-8">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-people me-2 text-info"></i>Registered Accounts ({{ users|length }})</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Assigned Copies</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="fw-semibold text-white">{{ u.name }}</td>
+                            <td class="small font-mono text-secondary">{{ u.email }}</td>
+                            <td>
+                                {% if u.role == 'admin' %}
+                                    <span class="sl-badge sl-badge-cyan">ADMIN</span>
+                                {% else %}
+                                    <span class="sl-badge sl-badge-blue">RECIPIENT</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.role == 'recipient' %}
+                                    <span class="sl-badge sl-badge-muted">{{ u.copy_count }}</span>
+                                {% else %}
+                                    <span class="text-secondary small">All</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.is_active %}
+                                    <span class="sl-badge sl-badge-success">Active</span>
+                                {% else %}
+                                    <span class="sl-badge sl-badge-danger">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-secondary">{{ u.created_at }}</td>
+                            <td class="text-end">
+                                {% if current_user.id != u.id %}
+                                <form method="POST" action="{{ url_for('toggle_user_status', user_id=u.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-sl-outline btn-sm">
+                                        {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="small text-secondary">Current</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".prefill-user-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.getElementById("userName").value = btn.getAttribute("data-name") || "";
+            document.getElementById("userEmail").value = btn.getAttribute("data-email") || "";
+            document.getElementById("userRole").value = "recipient";
+            document.getElementById("userPassword").focus();
+        });
+    });
+});
+</script>
+{% endblock %}

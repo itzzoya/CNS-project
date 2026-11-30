@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_heading %}System Audit Logs{% endblock %}
+{% block page_subheading %}Chronological security audit trail of uploads, fingerprint generation, downloads, verifications, and investigations{% endblock %}
+
+{% block content %}
+<div class="sl-card mb-4">
+    <div class="sl-card-body">
+        <form method="GET" action="{{ url_for('audit_logs') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search action, details, DOC ID, or CPY ID...">
+            </div>
+            <div class="col-md-4">
+                <select name="action" class="form-select">
+                    <option value="all" {% if action_filter == 'all' %}selected{% endif %}>All Action Types</option>
+                    {% for act in actions %}
+                    <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sl-primary flex-grow-1">Filter</button>
+                <a href="{{ url_for('audit_logs') }}" class="btn btn-sl-outline">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="sl-card">
+    <div class="sl-card-header">
+        <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-journal-text me-2 text-info"></i>Audit Trail ({{ logs|length }} entries)</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table sl-table">
+            <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>Action</th>
+                    <th>Description</th>
+                    <th>Related Doc / Copy</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="font-mono text-info">#{{ log.id }}</td>
+                    <td>
+                        {% if 'Mismatch' in log.action or 'No Reliable' in log.action %}
+                            <span class="sl-badge sl-badge-danger">{{ log.action }}</span>
+                        {% elif 'Uncertain' in log.action %}
+                            <span class="sl-badge sl-badge-warning">{{ log.action }}</span>
+                        {% elif 'Match Found' in log.action or 'Uploaded' in log.action or 'Created' in log.action %}
+                            <span class="sl-badge sl-badge-success">{{ log.action }}</span>
+                        {% else %}
+                            <span class="sl-badge sl-badge-cyan">{{ log.action }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ log.details }}</td>
+                    <td class="small font-mono text-secondary">
+                        {% if log.doc_code %}{{ log.doc_code }}{% endif %}
+                        {% if log.doc_code and log.copy_code %} / {% endif %}
+                        {% if log.copy_code %}{{ log.copy_code }}{% endif %}
+                        {% if not log.doc_code and not log.copy_code %}&mdash;{% endif %}
+                    </td>
+                    <td class="small text-secondary text-nowrap">{{ log.timestamp }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center py-5 text-secondary">No audit log entries match your filter.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

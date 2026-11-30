@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Upload Document{% endblock %}
+{% block page_heading %}Upload Confidential Document{% endblock %}
+{% block page_subheading %}Register an original PDF, preserve it unmodified, and compute its SHA-256 reference hash{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-cloud-arrow-up me-2 text-info"></i>Register Original PDF Document</h2>
+                <span class="sl-badge sl-badge-cyan">Max {{ max_upload_mb }} MB</span>
+            </div>
+            <div class="sl-card-body">
+                <form method="POST" action="{{ url_for('upload_document') }}" enctype="multipart/form-data" data-loading-form data-loading-message="Validating PDF and computing SHA-256 hash...">
+                    <div class="mb-3">
+                        <label for="docTitle" class="form-label">Document Title <span class="text-danger">*</span></label>
+                        <input type="text" id="docTitle" name="title" class="form-control" maxlength="150" placeholder="e.g., Q4 Executive Compensation Report" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="docDescription" class="form-label">Document Description</label>
+                        <textarea id="docDescription" name="description" class="form-control" rows="3" placeholder="Brief classification notes, department, or distribution purpose..."></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Select PDF Document <span class="text-danger">*</span></label>
+                        <div class="sl-dropzone">
+                            <input type="file" name="document_file" accept=".pdf,application/pdf" required>
+                            <i class="bi bi-file-earmark-pdf fs-1 text-info d-block mb-2"></i>
+                            <div class="fw-semibold text-light">Drag and drop your PDF here, or click to browse</div>
+                            <div class="sl-dropzone-filename small text-secondary mt-1">Only unlocked, valid PDF files up to {{ max_upload_mb }} MB are accepted.</div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-sl-primary px-4">
+                        <i class="bi bi-shield-plus me-2"></i>Upload &amp; Compute SHA-256 Hash
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="sl-card mb-3">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-info-circle me-2 text-info"></i>Upload Security Pipeline</h2>
+            </div>
+            <div class="sl-card-body">
+                <ul class="list-unstyled mb-0 small text-secondary d-grid gap-2">
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Validates file extension, <code class="text-info">%PDF-</code> signature, and PyMuPDF page integrity.</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Stores the original file using a randomized server-side filename outside public static folders.</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Preserves the original PDF completely unmodified.</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Computes a 64-character SHA-256 reference digest in 64 KB chunks for future integrity checks.</li>
+                </ul>
+            </div>
+        </div>
+
+        {% if uploaded_doc %}
+        <div class="sl-card border-success">
+            <div class="sl-card-header bg-success bg-opacity-10">
+                <h2 class="h6 mb-0 fw-semibold text-success"><i class="bi bi-check-circle-fill me-2"></i>Document Registered: {{ uploaded_doc.doc_code }}</h2>
+            </div>
+            <div class="sl-card-body">
+                <div class="mb-2"><span class="text-secondary small">Title:</span> <span class="fw-semibold text-white">{{ uploaded_doc.title }}</span></div>
+                <div class="mb-2"><span class="text-secondary small">Original Filename:</span> <span class="font-mono small">{{ uploaded_doc.original_filename }}</span></div>
+                <div class="mb-2"><span class="text-secondary small">Pages / Size:</span> <span class="small">{{ uploaded_doc.page_count }} page(s) &bull; {{ uploaded_doc.file_size | format_bytes }}</span></div>
+                <div class="mb-2"><span class="text-secondary small">Uploaded At:</span> <span class="small">{{ uploaded_doc.uploaded_at }}</span></div>
+                <div class="mb-3">
+                    <div class="text-secondary small mb-1">Original SHA-256 Reference Hash:</div>
+                    <div class="sl-hash-pill w-100">{{ uploaded_doc.original_hash }}</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('generate_fingerprints', document_id=uploaded_doc.id) }}" class="btn btn-sl-primary btn-sm">
+                        <i class="bi bi-fingerprint me-1"></i>Generate Recipient Fingerprints
+                    </a>
+                    <a href="{{ url_for('document_details', doc_id=uploaded_doc.id) }}" class="btn btn-sl-outline btn-sm">
+                        View Document Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+
+# Runtime database, secret key, and uploaded/generated PDFs
+database/*.db
+database/*.db-*
+database/.flask_secret
+uploads/*
+generated_copies/*
+investigation_uploads/*
+
+# OS artifacts
+.DS_Store
+Thumbs.db

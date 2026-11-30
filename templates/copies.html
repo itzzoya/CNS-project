@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Distributed Copies{% endblock %}
+{% block page_heading %}Distributed Document Copies{% endblock %}
+{% block page_subheading %}Registry of all recipient-specific watermarked PDF copies and their unique fingerprint IDs{% endblock %}
+
+{% block content %}
+<div class="sl-card mb-4">
+    <div class="sl-card-body">
+        <form method="GET" action="{{ url_for('list_copies') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-secondary text-secondary"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search Copy ID, Fingerprint ID, recipient, email...">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="document_id" class="form-select">
+                    <option value="">All Registered Documents</option>
+                    {% for doc in documents %}
+                    <option value="{{ doc.id }}" {% if selected_document_id == doc.id %}selected{% endif %}>
+                        {{ doc.doc_code }} &mdash; {{ doc.title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sl-primary flex-grow-1">Filter</button>
+                <a href="{{ url_for('list_copies') }}" class="btn btn-sl-outline">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="sl-card">
+    <div class="sl-card-header">
+        <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-files me-2 text-info"></i>Registered Recipient Copies ({{ copies|length }})</h2>
+        <a href="{{ url_for('generate_fingerprints') }}" class="btn btn-sl-primary btn-sm">
+            <i class="bi bi-fingerprint me-1"></i>Generate Copies
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table sl-table">
+            <thead>
+                <tr>
+                    <th>Copy ID</th>
+                    <th>Document</th>
+                    <th>Recipient</th>
+                    <th>Email</th>
+                    <th>Fingerprint ID</th>
+                    <th>SHA-256 Hash</th>
+                    <th>Created</th>
+                    <th>PDF Filename</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cp in copies %}
+                <tr>
+                    <td class="font-mono text-info fw-semibold">{{ cp.copy_code }}</td>
+                    <td>
+                        <a href="{{ url_for('document_details', doc_id=cp.document_id) }}" class="text-light text-decoration-none">
+                            {{ cp.document_title }}
+                        </a>
+                        <div class="small text-secondary font-mono">{{ cp.doc_code }}</div>
+                    </td>
+                    <td class="fw-medium">{{ cp.recipient_name }}</td>
+                    <td class="small text-secondary">{{ cp.recipient_email }}</td>
+                    <td>
+                        <span class="sl-badge sl-badge-warning font-mono">{{ cp.fingerprint_id }}</span>
+                    </td>
+                    <td>
+                        <div class="sl-hash-pill">
+                            <span>{{ cp.copy_hash[:14] }}...</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-info" data-copy-text="{{ cp.copy_hash }}" title="Copy full SHA-256">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="small text-secondary">{{ cp.created_at }}</td>
+                    <td class="small font-mono text-secondary">{{ cp.copy_filename }}</td>
+                    <td class="text-end text-nowrap">
+                        <button type="button" class="btn btn-sl-outline btn-sm view-copy-details-btn" data-copy-id="{{ cp.id }}" title="View copy details">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <a href="{{ url_for('integrity_verification', copy_id=cp.id) }}" class="btn btn-sl-outline btn-sm" title="View integrity information / verify">
+                            <i class="bi bi-patch-check"></i>
+                        </a>
+                        <a href="{{ url_for('download_copy', copy_id=cp.id) }}" class="btn btn-sl-primary btn-sm" title="Download PDF">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-5 text-secondary">
+                        No distributed copies match your search filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Copy Details Modal -->
+<div class="modal fade" id="copyDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold"><i class="bi bi-file-earmark-lock me-2 text-info"></i>Distributed Copy Forensics</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="copyDetailsModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sl-outline" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

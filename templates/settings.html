@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_heading %}System Settings &amp; Architecture{% endblock %}
+{% block page_subheading %}Application metadata, SQLite record counts, storage telemetry, upload limits, and administrator guidelines{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="sl-card mb-4">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-cpu me-2 text-info"></i>Application Information</h2>
+                <span class="sl-badge sl-badge-cyan">v{{ app_version }}</span>
+            </div>
+            <div class="sl-card-body">
+                <div class="row g-3 small">
+                    <div class="col-sm-4 text-secondary">Application Name</div>
+                    <div class="col-sm-8 fw-semibold text-white">{{ app_name }}</div>
+
+                    <div class="col-sm-4 text-secondary">System Description</div>
+                    <div class="col-sm-8 text-light">{{ app_subtitle }}</div>
+
+                    <div class="col-sm-4 text-secondary">Fingerprinting Method</div>
+                    <div class="col-sm-8 text-info">CSPRNG via Python <code>secrets</code> (<code>FP-XXXX-XXXX</code>) embedded in PyMuPDF page watermarks and PDF metadata</div>
+
+                    <div class="col-sm-4 text-secondary">Integrity Algorithm</div>
+                    <div class="col-sm-8 text-info">SHA-256 cryptographic hashing via Python <code>hashlib</code> (chunked 64 KB reads)</div>
+
+                    <div class="col-sm-4 text-secondary">Digital Signatures / PKI</div>
+                    <div class="col-sm-8 text-secondary">Not used by design (no RSA, Ed25519, or private/public key pairs)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-sliders me-2 text-info"></i>Upload &amp; Security Limits</h2>
+            </div>
+            <div class="sl-card-body small">
+                <div class="row g-3">
+                    <div class="col-sm-5 text-secondary">Maximum Upload Size</div>
+                    <div class="col-sm-7 fw-semibold text-white">{{ max_upload_mb }} MB</div>
+
+                    <div class="col-sm-5 text-secondary">Allowed File Types</div>
+                    <div class="col-sm-7 font-mono text-info">.{{ allowed_extensions }}</div>
+
+                    <div class="col-sm-5 text-secondary">Storage Isolation</div>
+                    <div class="col-sm-7 text-light">Uploaded originals, generated copies, and investigation files are stored outside <code>static/</code> with randomized filenames and path-traversal protection.</div>
+
+                    <div class="col-sm-5 text-secondary">Database Queries</div>
+                    <div class="col-sm-7 text-light">Parameterized SQLite queries with foreign-key enforcement enabled.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="sl-card mb-4">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-database me-2 text-info"></i>Database Records ({{ total_records }} total)</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>SQLite Table</th>
+                            <th class="text-end">Record Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="font-mono">users</td><td class="text-end fw-semibold">{{ table_counts.users }}</td></tr>
+                        <tr><td class="font-mono">documents</td><td class="text-end fw-semibold">{{ table_counts.documents }}</td></tr>
+                        <tr><td class="font-mono">recipients</td><td class="text-end fw-semibold">{{ table_counts.recipients }}</td></tr>
+                        <tr><td class="font-mono">document_copies</td><td class="text-end fw-semibold">{{ table_counts.document_copies }}</td></tr>
+                        <tr><td class="font-mono">investigations</td><td class="text-end fw-semibold">{{ table_counts.investigations }}</td></tr>
+                        <tr><td class="font-mono">integrity_checks</td><td class="text-end fw-semibold">{{ table_counts.integrity_checks }}</td></tr>
+                        <tr><td class="font-mono">audit_logs</td><td class="text-end fw-semibold">{{ table_counts.audit_logs }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="sl-card mb-4">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-hdd me-2 text-info"></i>Storage Information</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table sl-table">
+                    <thead>
+                        <tr>
+                            <th>Directory / File</th>
+                            <th class="text-end">Files</th>
+                            <th class="text-end">Size</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-mono">uploads/</td>
+                            <td class="text-end">{{ storage_info.uploads.file_count }}</td>
+                            <td class="text-end">{{ storage_info.uploads.total_bytes | format_bytes }}</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">generated_copies/</td>
+                            <td class="text-end">{{ storage_info.generated_copies.file_count }}</td>
+                            <td class="text-end">{{ storage_info.generated_copies.total_bytes | format_bytes }}</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">investigation_uploads/</td>
+                            <td class="text-end">{{ storage_info.investigation_uploads.file_count }}</td>
+                            <td class="text-end">{{ storage_info.investigation_uploads.total_bytes | format_bytes }}</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">database/shadowlock.db</td>
+                            <td class="text-end">1</td>
+                            <td class="text-end">{{ storage_info.database_bytes | format_bytes }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white"><i class="bi bi-book me-2 text-info"></i>Administrator Operational Guide &amp; Known Limitations</h2>
+            </div>
+            <div class="sl-card-body small text-secondary">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <h3 class="h6 text-white">Standard Operating Procedure</h3>
+                        <ol class="ps-3 mb-0 d-grid gap-2">
+                            <li>Upload the master confidential PDF in <strong>Upload Document</strong> to register its SHA-256 reference hash.</li>
+                            <li>Open <strong>Generate Fingerprints</strong>, choose the document, and add recipient names and emails to build unique personalized PDFs.</li>
+                            <li>Distribute each downloaded copy exclusively to its assigned recipient.</li>
+                            <li>If a leak is suspected, upload the recovered PDF to <strong>Investigate Leak</strong> to extract and match its fingerprint.</li>
+                            <li>Use <strong>Integrity Verification</strong> to confirm whether a file matches its registered SHA-256 reference hash.</li>
+                        </ol>
+                    </div>
+                    <div class="col-md-6">
+                        <h3 class="h6 text-white">Important Security &amp; Forensic Limitations</h3>
+                        <ul class="ps-3 mb-0 d-grid gap-2">
+                            <li><strong>Copy vs. Person Attribution:</strong> A matching fingerprint identifies the registered copy issued to a recipient; it does not prove that recipient personally leaked the file.</li>
+                            <li><strong>Watermark &amp; Metadata Removal:</strong> Visible footer watermarks and PDF metadata can be edited, cropped, or stripped via PDF software or printing/scanning.</li>
+                            <li><strong>SHA-256 Hash Sensitivity:</strong> Any single-byte alteration (even benign re-saving) produces a SHA-256 mismatch.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
